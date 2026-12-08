@@ -66,7 +66,7 @@ def parse_args():
     parser.add_argument(
         "--data-root",
         type=str,
-        default="/home/amax/data/media/rmlab_dataset/SHZ/ori_data",
+        default="./data/ori_data",
         help="Dataset root containing train/val/test folders.",
     )
     parser.add_argument(

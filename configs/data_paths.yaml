@@ -1,9 +1,9 @@
 # Canonical absolute paths to FreqDec-GWNet datasets and annotations.
 #
-# Container-side mount layout assumed by every absolute path below:
-#     /workspace                  ->  /home/kuka7/Desktop/fast-litenet
-#     /workspace/FreqDec-GWNet    ->  /home/kuka7/Desktop/FreqDec-GWNet
-#     /workspace/shz              ->  /home/kuka7/Desktop/shz
+# Container-side mount layout assumed by the paths below:
+#     /workspace                  ->  <HOST_WORKSPACE_ROOT>/fast-litenet
+#     /workspace/FreqDec-GWNet    ->  <HOST_WORKSPACE_ROOT>/FreqDec-GWNet
+#     /workspace/shz              ->  <HOST_WORKSPACE_ROOT>/datasets
 #
 # Each dataset must declare which subdirectory holds the images and which
 # holds the wire labels — clean/aug/ori use ``images/labels``, but the

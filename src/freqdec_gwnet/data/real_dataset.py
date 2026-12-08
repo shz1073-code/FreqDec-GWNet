@@ -188,7 +188,7 @@ if __name__ == "__main__":
     
     
     # 请确保这里的路径是你服务器上的真实路径
-    DATA_ROOT = "/home/amax/data/media/rmlab_dataset/SHZ/ori_data" 
+    DATA_ROOT = "./data/ori_data"
     
     print("正在测试真实视频 Dataset 并生成可视化预览...")
     train_dataset = RealGuidewireVideoDataset(

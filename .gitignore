@@ -37,9 +37,11 @@ notebooks/.ipynb_checkpoints/
 *.mp4
 *.avi
 
-# System/editor
+# System/editor/agent caches
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+.claude/
+*.log
 
