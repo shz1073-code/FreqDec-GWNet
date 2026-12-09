@@ -2,47 +2,28 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-Fluoroscopy%20Perception-EE4C2C.svg)](https://pytorch.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-Fluoroscopy-EE4C2C.svg)](https://pytorch.org/)
 
-**Frequency-Guided Sequence-Relative Physiological Motion Decoupling for Real-Time Fluoroscopy Guidewire Segmentation & ECG-Free Roadmapping.**
+**Real-time low-contrast X-ray guidewire segmentation and physiological motion decoupling for ECG-free fluoroscopic roadmapping.**
 
-> **Part of the [Interventional-X](https://github.com/shz1073-code/interventional-x) Multimodal Medical AI Suite** — `FreqDec-GWNet` serves as the real-time low-contrast X-ray guidewire perception and physiological motion decoupling front-end.
+<p align="center">
+  <img src="assets/architecture_overview.png" alt="FreqDec-GWNet Architecture" width="100%">
+</p>
 
----
+## Overview
 
-## Key Highlights
+In interventional fluoroscopy, thin guidewires move on top of continuous low-frequency respiratory and cardiac background motion. `FreqDec-GWNet` splits perception into two lightweight parts instead of using a heavy end-to-end Mamba segmenter:
 
-- **Real-Time Low-Contrast Guidewire Observation**: Lightweight `FAST-LiteNet`-derived Ghost encoder with FFT frequency-domain channel gating for thin guidewires under low-dose X-ray fluoroscopy.
-- **Physiological Motion Decoupling**: Decouples low-frequency respiratory/cardiac background motion from active operator guidewire advancement via a dedicated GRU/Mamba temporal state core and sequence-relative incremental motion fields.
-- **End-to-End Fluoroscopy Benchmark** (`cmu_seq_001`, 150 frames, single RTX 4090):
-  - **Dice**: `87.14%`
-  - **IoU**: `77.44%`
-  - **Read-to-Output Latency**: **P50 `8.64 ms`** / **P95 `9.20 ms`** (>100 FPS real-time fluoroscopy budget)
+1. **Local guidewire front-end** (`src/freqdec_gwnet/models/fast_litenet.py`, `frequency.py`): a `FAST-LiteNet` Ghost encoder with FFT frequency-domain channel gating tuned for faint linear wire structures.
+2. **Global physiological state branch** (`global_state_branch.py`, `relative_motion_field.py`): a GRU/Mamba temporal core supervised by sequence anchors to estimate low-frequency physiological phase and decouple background drift from active wire advancement.
 
----
+### Fluoroscopy Sequence Benchmark (`cmu_seq_001`, 150 frames, RTX 4090)
 
-## Architecture Overview
-
-1. **Frequency-Guided Local Guidewire Front-End** (`src/freqdec_gwnet/models/fast_litenet.py`, `frequency.py`, `ghost_encoder.py`): High-frequency structure enhancement and lightweight multi-scale segmentation.
-2. **Global Physiological State Core** (`src/freqdec_gwnet/models/global_state_branch.py`, `losses/physiological_priors.py`): Full-sequence anchor-supervised low-frequency physiological phase/state modeling.
-3. **Sequence-Relative Motion Decoupling** (`src/freqdec_gwnet/models/relative_motion_field.py`, `utils/motion_decoupling.py`, `utils/cycle_consistency.py`): Separates active instrument displacement from background respiratory/cardiac drift for ECG-free roadmapping.
-4. **Robustness & Stress Evaluation** (`scripts/evaluate_drift.py`, `evaluate_dropped_frame.py`, `evaluate_inter_burst.py`): Evaluates dropped-frame continuity, inter-burst stability, and drift metrics.
-
----
-
-## Repository Layout
-
-```text
-configs/                 Stage-wise YAML configs (Stage 1 Seg, Stage 2 State, Stage 3 Joint)
-src/freqdec_gwnet/
-  ├── data/              Sequence window loaders, physics-based fluoro augmentation, state labels
-  ├── losses/            Segmentation, motion, and physiological prior losses
-  ├── models/            FAST-LiteNet front-end, FFT frequency blocks, global state & motion fields
-  └── utils/             Patch tracking, cycle consistency, drift metrics, motion decoupling
-scripts/                 Training, ablation, drift, dropped-frame, and paper-metric entry points
-tests/                   Unit tests for models, motion conventions, data paths, and protocols
-docs/                    Design references and method notes
-```
+| Metric | Result |
+|---|---:|
+| Guidewire **Dice** | **87.14%** |
+| Guidewire **IoU** | **77.44%** |
+| Read-to-Output Latency (**P50 / P95**) | **8.64 ms / 9.20 ms** (>100 FPS) |
 
 ---
 
@@ -53,21 +34,33 @@ git clone https://github.com/shz1073-code/FreqDec-GWNet.git
 cd FreqDec-GWNet
 pip install -r requirements.txt
 
-# Run unit tests (synthetic datasets; real-data checks auto-skip if local data is absent)
+# Run unit tests (uses synthetic sequences; real-data tests auto-skip if unmounted)
 PYTHONPATH=src pytest tests -q
 
-# Stage 1: Guidewire segmentation training & evaluation
+# Stage 1 segmentation training & evaluation
 PYTHONPATH=src python scripts/train_stage1_seg.py --data-root ./data/ori_data
 PYTHONPATH=src python scripts/evaluate_segmentation.py --data-root ./data/ori_data
 ```
 
----
+## Directory Structure
+
+```text
+configs/                 Stage 1 (seg), Stage 2 (state), and Stage 3 (joint) YAML configs
+src/freqdec_gwnet/
+  ├── data/              Sequence window loaders, fluoroscopy physics augmentation, state labels
+  ├── losses/            Segmentation, motion, and physiological prior losses
+  ├── models/            FAST-LiteNet front-end, FFT gate, global state & relative motion fields
+  └── utils/             Patch tracking, cycle consistency, drift metrics, motion decoupling
+scripts/                 Training, ablation, dropped-frame, and inter-burst evaluation scripts
+tests/                   Model, protocol, and motion-convention unit tests
+```
 
 ## Related Repositories
 
-- **[Interventional-X](https://github.com/shz1073-code/interventional-x)** — Flagship multimodal interventional video understanding & evidence-grounded medical agent harness.
-- **[vLLM Multimodal Drift Lab](https://github.com/shz1073-code/vllm-multimodal-drift-lab)** — Single-GPU RTX 4090 vLLM LoRA serving (`split_k=1`), 2x2 serving drift attribution, and frozen-vision temporal Pareto toolkit.
-- **[Agent Eval Harness](https://github.com/shz1073-code/agent-eval-harness)** — Zero-dependency statistical evaluation, CN/EN source-leakage CI linter, and bilingual CJK RAG ablation library.
+`FreqDec-GWNet` serves as the real-time guidewire perception module alongside:
+- **[Interventional-X](https://github.com/shz1073-code/interventional-x)** — Multimodal fluoroscopy video understanding & grounded medical agent stack.
+- **[vLLM Multimodal Drift Lab](https://github.com/shz1073-code/vllm-multimodal-drift-lab)** — Single-GPU vLLM LoRA serving drift audit & frozen-vision temporal tools.
+- **[agent-eval-harness](https://github.com/shz1073-code/agent-eval-harness)** — Zero-dependency statistical eval, leakage CI lint, and release gates.
 
 ## License
 
